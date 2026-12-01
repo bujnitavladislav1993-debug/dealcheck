@@ -559,6 +559,38 @@
         <div class="hint">При короткой кредитной истории co-signer часто решает вопрос с одобрением</div>
       </div>
 
+      <div class="field">
+        <label>Подавали ли вы заявку на авто-кредит или лизинг за последние 3 месяца? <span class="req">*</span></label>
+        <div class="chips">
+          <label class="chip-label"><input type="radio" name="recentapp" value="Да" onchange="toggleRecentApp()"><span class="chip-text">Да</span></label>
+          <label class="chip-label"><input type="radio" name="recentapp" value="Нет" onchange="toggleRecentApp()"><span class="chip-text">Нет</span></label>
+        </div>
+        <div class="hint">Недавние запросы в бюро влияют на то, как лучше подавать следующую заявку</div>
+        <div class="chips-err" id="err-recentapp">Выберите вариант</div>
+      </div>
+
+      <div class="field conditional-field" id="recentapp-block">
+        <label>Какой был результат? <span class="req">*</span></label>
+        <div class="chips">
+          <label class="chip-label"><input type="radio" name="recentoutcome" value="Одобрено"><span class="chip-text">Одобрено</span></label>
+          <label class="chip-label"><input type="radio" name="recentoutcome" value="Отказано"><span class="chip-text">Отказано</span></label>
+          <label class="chip-label"><input type="radio" name="recentoutcome" value="Одобрено, но условия не устроили"><span class="chip-text">Одобрено, но условия не устроили</span></label>
+          <label class="chip-label"><input type="radio" name="recentoutcome" value="Жду ответа"><span class="chip-text">Жду ответа</span></label>
+        </div>
+        <div class="chips-err" id="err-recentoutcome">Выберите вариант</div>
+      </div>
+
+      <div class="field">
+        <label>Было ли у вас банкротство в США? <span class="req">*</span></label>
+        <div class="chips">
+          <label class="chip-label"><input type="radio" name="bankruptcy" value="Нет"><span class="chip-text">Нет</span></label>
+          <label class="chip-label"><input type="radio" name="bankruptcy" value="Да, закрыто (discharged)"><span class="chip-text">Да, закрыто (discharged)</span></label>
+          <label class="chip-label"><input type="radio" name="bankruptcy" value="Да, ещё открыто"><span class="chip-text">Да, ещё открыто</span></label>
+        </div>
+        <div class="hint">Это не приговор — просто меняет, в какие банки имеет смысл подавать</div>
+        <div class="chips-err" id="err-bankruptcy">Выберите вариант</div>
+      </div>
+
     </div>
     <div class="nav">
       <button class="btn-back" onclick="back(3)">← Назад</button>
@@ -706,6 +738,14 @@
       setErr('err-financed', !financed); if(!financed) ok=false;
       const tradein = getVals('tradein').length>0;
       setErr('err-tradein', !tradein); if(!tradein) ok=false;
+      const recentapp = getVals('recentapp')[0] || '';
+      setErr('err-recentapp', !recentapp); if(!recentapp) ok=false;
+      // The outcome is only required when they said they applied.
+      const needOutcome = recentapp === 'Да';
+      const outcome = getVals('recentoutcome').length>0;
+      setErr('err-recentoutcome', needOutcome && !outcome); if(needOutcome && !outcome) ok=false;
+      const bankruptcy = getVals('bankruptcy').length>0;
+      setErr('err-bankruptcy', !bankruptcy); if(!bankruptcy) ok=false;
     }
     if (ok) showStep(step+1);
     else {
@@ -731,6 +771,15 @@
     const ssnUnder2 = ssn === '1–2 года' || ssn === 'Меньше 1 года' || ssn === 'Нет SSN / только ITIN';
     const showCosigner = showSsn && ssnUnder2;
     document.getElementById('cosigner-block').classList.toggle('show', showCosigner);
+  }
+
+  function toggleRecentApp() {
+    const v = getVals('recentapp')[0] || '';
+    const show = v === 'Да';
+    document.getElementById('recentapp-block').classList.toggle('show', show);
+    // Clear a stale outcome if they switch back to "Нет", so it isn't sent.
+    if (!show) document.querySelectorAll('input[name="recentoutcome"]').forEach(i => { i.checked = false; });
+    setErr('err-recentoutcome', false);
   }
 
   function toggleTrade() {
@@ -792,6 +841,9 @@
       'Кредитные карты':   getVals('cards').join(', '),
       'SSN':               getVals('ssn').join(', '),
       'Co-signer':         getVals('cosigner').join(', '),
+      'Заявка на кредит/лизинг за 3 мес': getVals('recentapp').join(', '),
+      'Результат заявки':  getVals('recentoutcome').join(', '),
+      'Банкротство':       getVals('bankruptcy').join(', '),
       'Trade-in план':     getVals('tradein').join(', '),
       'Пробег (мили)':     val('i-miles'),
       'Кредит/лизинг на машине': getVals('curloan').join(', '),
