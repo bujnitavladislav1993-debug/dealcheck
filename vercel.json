@@ -1,5 +1,11 @@
 {
   "cleanUrls": true,
+  "redirects": [
+    { "source": "/:slug(Anketa|ANKETA|AnKeTa|анкета|Анкета|АНКЕТА|qualify|Qualify|form|Form)", "destination": "/anketa", "permanent": false },
+    { "source": "/anketa/:rest+", "destination": "/anketa", "permanent": false },
+    { "source": "/:slug(Apply|APPLY|credit|Credit|credit-app|creditapp)", "destination": "/apply", "permanent": false },
+    { "source": "/:slug(Check|CHECK|dealcheck|DealCheck)", "destination": "/check", "permanent": false }
+  ],
   "functions": {
     "api/analyze.js":       { "maxDuration": 60 },
     "api/cron-followup.js": { "maxDuration": 60 },
