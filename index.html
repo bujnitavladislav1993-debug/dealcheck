@@ -65,6 +65,14 @@
   .btn-ghost:hover{border-color:var(--gold);color:var(--gold-soft)}
   .nav .btn{padding:10px 18px}
 
+  /* mobile menu button — hidden on desktop, where the links are inline */
+  .menu-btn{display:none;width:42px;height:42px;flex:0 0 42px;align-items:center;justify-content:center;background:transparent;border:1px solid var(--line);border-radius:999px;color:var(--fg);cursor:pointer;transition:.2s;padding:0}
+  .menu-btn:hover{border-color:var(--gold);color:var(--gold-soft)}
+  .menu-btn svg{width:20px;height:20px;display:block}
+  .menu-btn .ic-close{display:none}
+  .menu-btn[aria-expanded="true"] .ic-open{display:none}
+  .menu-btn[aria-expanded="true"] .ic-close{display:block}
+
   /* hero */
   .hero{position:relative;padding-block:clamp(64px,11vw,128px) clamp(48px,8vw,88px);overflow:hidden}
   .hero::before{content:"";position:absolute;inset:0;background:
@@ -198,7 +206,14 @@
   .legal{border-top:1px solid var(--line);padding-block:20px;font-size:.78rem;color:var(--faint);display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between}
 
   @media(max-width:860px){
-    .nav-links{display:none}
+    .menu-btn{display:flex}
+    /* links become a dropdown panel under the sticky header */
+    .nav-links{display:none;position:absolute;left:0;right:0;top:100%;flex-direction:column;align-items:stretch;gap:0;
+      background:var(--surface);border-bottom:1px solid var(--line);padding:4px 0 8px;box-shadow:0 18px 40px rgba(0,0,0,.55)}
+    .nav-links.open{display:flex}
+    .nav-links a{display:block;width:100%;text-align:left;padding:15px clamp(16px,5vw,40px);font-size:1.02rem;color:var(--fg);border-top:1px solid var(--line)}
+    .nav-links a:first-child{border-top:0}
+    .nav-links a:hover,.nav-links a:active{color:var(--gold-soft);background:rgba(201,163,90,.08)}
     .why,.contact,.ai{grid-template-columns:1fr}
     .svc{grid-template-columns:1fr}
     .steps,.quotes{grid-template-columns:1fr}
@@ -206,8 +221,18 @@
   @media(max-width:520px){
     .two{grid-template-columns:1fr}
     .why-stats{grid-template-columns:1fr 1fr}
-    .nav .btn{padding:9px 14px;font-size:.82rem}
-    .nav{gap:10px}
+    .nav .btn{padding:9px 12px;font-size:.78rem}
+    .nav{gap:8px}
+    .nav-right{gap:6px;flex-shrink:0}
+    .brand{min-width:0}
+    .brand .logo{font-size:1.25rem}
+    .brand .sub{font-size:.52rem;letter-spacing:.18em;margin-top:4px}
+    .lang button{padding:6px 8px;font-size:.68rem}
+    .menu-btn{width:38px;height:38px;flex-basis:38px}
+  }
+  @media(max-width:360px){
+    .brand .sub{display:none}
+    .nav .btn{padding:8px 10px;font-size:.74rem}
   }
   @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -220,7 +245,7 @@
       <span class="logo">Deal<b>Check</b></span>
       <span class="sub" data-i18n="brand_sub">Auto Brokerage</span>
     </a>
-    <nav class="nav-links">
+    <nav class="nav-links" id="nav-links">
       <a href="#how" data-i18n="nav_how">How it works</a>
       <a href="/check" data-i18n="nav_check">Free deal check</a>
       <a href="/apply" data-i18n="nav_apply">Credit app</a>
@@ -233,9 +258,25 @@
         <button type="button" data-lang="ru" aria-pressed="false">RU</button>
       </div>
       <a href="/anketa" class="btn btn-gold" data-i18n="nav_cta">Get started</a>
+      <button type="button" class="menu-btn" id="menu-btn" aria-controls="nav-links" aria-expanded="false" aria-label="Menu">
+        <svg class="ic-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+        <svg class="ic-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
     </div>
   </div>
 </header>
+<script>
+(function(){
+  var btn=document.getElementById('menu-btn'), nav=document.getElementById('nav-links');
+  if(!btn||!nav) return;
+  function set(open){ nav.classList.toggle('open',open); btn.setAttribute('aria-expanded',open?'true':'false'); }
+  btn.addEventListener('click',function(e){ e.stopPropagation(); set(!nav.classList.contains('open')); });
+  nav.addEventListener('click',function(e){ if(e.target.closest('a')) set(false); });
+  document.addEventListener('click',function(e){ if(nav.classList.contains('open') && !nav.contains(e.target) && !btn.contains(e.target)) set(false); });
+  document.addEventListener('keydown',function(e){ if(e.key==='Escape') set(false); });
+  window.addEventListener('resize',function(){ if(window.innerWidth>860) set(false); });
+})();
+</script>
 
 <section class="hero">
   <div class="wrap hero-inner">
