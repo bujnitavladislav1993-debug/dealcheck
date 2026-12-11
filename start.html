@@ -1,0 +1,330 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Автоподбор новой машины — DealCheck</title>
+<meta name="description" content="Автоподбор новых машин в Калифорнии без маркапа. $500, старт с депозита $100. New car search in California — $500, start with a $100 deposit.">
+<meta property="og:title" content="Новая машина без маркапа — DealCheck">
+<meta property="og:description" content="Найду машину у дилеров Калифорнии, сторгуюсь и проверю каждую цифру до подписания. Депозит $100.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://aidealcheck.com/start">
+<meta name="theme-color" content="#0c0b0a">
+<link rel="canonical" href="https://aidealcheck.com/start">
+<script>
+// Audience is Russian-speaking: default to RU unless the visitor already picked EN on this site.
+(function(){var l='ru';try{l=localStorage.getItem('dc_lang')||'ru';}catch(e){}if(l!=='en')l='ru';document.documentElement.lang=l;})();
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,400&family=Manrope:wght@400;500;600;700&display=swap">
+<style>
+  :root{
+    --bg:#0c0b0a; --bg-2:#141210; --surface:#17150f; --line:#2a2722;
+    --fg:#f3efe8; --muted:#a39c90; --faint:#6f685d;
+    --gold:#c9a35a; --gold-soft:#e4cd97; --gold-deep:#9c7d3f;
+    --serif:"Fraunces",Georgia,"Times New Roman",serif;
+    --sans:"Manrope",system-ui,-apple-system,"Segoe UI",sans-serif;
+    --maxw:860px;
+    color-scheme:dark;
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--sans);line-height:1.6;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+  h1,h2,h3{font-family:var(--serif);font-weight:500;text-wrap:balance;line-height:1.1;margin:0}
+  p{margin:0}
+  a{color:inherit;text-decoration:none}
+  :focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+  .wrap{width:100%;max-width:var(--maxw);margin-inline:auto;padding-inline:clamp(18px,5vw,40px)}
+  .eyebrow{font-size:.72rem;letter-spacing:.22em;text-transform:uppercase;color:var(--gold);font-weight:600}
+
+  /* show only the active language */
+  html[lang="ru"] [data-l="en"], html[lang="en"] [data-l="ru"]{display:none!important}
+
+  /* header — same as the homepage */
+  header{position:sticky;top:env(safe-area-inset-top,0px);z-index:50;background:rgba(12,11,10,.82);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+  .nav{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-block:14px;max-width:1140px}
+  .brand{display:flex;flex-direction:column;line-height:1;min-width:0}
+  .brand .logo{font-family:var(--serif);font-size:1.5rem;font-weight:600;letter-spacing:.01em}
+  .brand .logo b{color:var(--gold)}
+  .brand .sub{font-size:.6rem;letter-spacing:.24em;text-transform:uppercase;color:var(--muted);margin-top:5px}
+  .nav-right{display:flex;align-items:center;gap:12px;flex-shrink:0}
+  .lang{display:inline-flex;border:1px solid var(--line);border-radius:999px;overflow:hidden}
+  .lang button{background:none;border:0;color:var(--muted);font-family:var(--sans);font-size:.74rem;font-weight:600;letter-spacing:.04em;padding:6px 11px;cursor:pointer;transition:.2s}
+  .lang button.on{background:var(--gold);color:#1a1509}
+
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;font-family:var(--sans);font-weight:700;font-size:1rem;padding:16px 30px;border-radius:999px;border:1px solid transparent;cursor:pointer;transition:.2s;white-space:nowrap}
+  .btn-gold{background:linear-gradient(180deg,var(--gold-soft),var(--gold));color:#1a1509;box-shadow:0 10px 30px rgba(201,163,90,.18)}
+  .btn-gold:hover{filter:brightness(1.06);transform:translateY(-1px)}
+  .nav .btn{padding:10px 18px;font-size:.88rem;box-shadow:none}
+
+  /* hero */
+  .hero{padding-block:clamp(44px,9vw,92px) clamp(36px,6vw,60px);background:radial-gradient(ellipse at 70% -10%,rgba(201,163,90,.13),transparent 60%)}
+  .hero h1{font-size:clamp(2.1rem,6.4vw,3.6rem);margin-top:16px}
+  .hero .lead{margin-top:18px;font-size:clamp(1.02rem,2.4vw,1.18rem);color:var(--muted);max-width:620px}
+  .cta{margin-top:30px;display:flex;flex-direction:column;align-items:flex-start;gap:12px}
+  .agree{font-size:.82rem;color:var(--faint);max-width:420px}
+  .agree a{color:var(--muted);text-decoration:underline;text-underline-offset:3px}
+  .agree a:hover{color:var(--gold-soft)}
+  .trust{margin-top:22px;display:flex;flex-wrap:wrap;gap:8px 18px;font-size:.84rem;color:var(--muted)}
+  .trust span::before{content:"✓ ";color:var(--gold)}
+
+  /* sections */
+  section.block{padding-block:clamp(30px,5vw,46px);border-top:1px solid var(--line)}
+  section.block h2{font-size:clamp(1.5rem,4vw,2rem);margin-bottom:18px}
+  ul.list{list-style:none;padding:0;margin:0;display:grid;gap:12px}
+  ul.list li{position:relative;padding-left:30px;color:var(--fg)}
+  ul.list li::before{content:"";position:absolute;left:4px;top:.62em;width:12px;height:12px;border-radius:50%;border:2px solid var(--gold)}
+
+  .price{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+  .pcard{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:20px 18px}
+  .pcard .n{font-family:var(--serif);font-size:2rem;color:var(--gold-soft);line-height:1}
+  .pcard .t{margin-top:10px;font-size:.92rem;color:var(--muted)}
+  .pcard.hi{border-color:var(--gold-deep);background:linear-gradient(180deg,rgba(201,163,90,.10),var(--surface))}
+
+  .guarantee{background:linear-gradient(180deg,rgba(201,163,90,.09),rgba(201,163,90,.02));border:1px solid var(--gold-deep);border-radius:18px;padding:clamp(20px,4vw,30px)}
+  .guarantee h2{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+  .guarantee h2 .ic{flex:0 0 40px;width:40px;height:40px;border-radius:50%;background:var(--gold);color:#1a1509;display:flex;align-items:center;justify-content:center}
+  .guarantee p{font-size:1.04rem}
+
+  ol.steps{list-style:none;padding:0;margin:0;display:grid;gap:14px;counter-reset:s}
+  ol.steps li{counter-increment:s;display:flex;gap:16px;align-items:flex-start;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px 18px}
+  ol.steps li::before{content:counter(s);flex:0 0 34px;height:34px;border-radius:50%;border:1px solid var(--gold);color:var(--gold-soft);font-family:var(--serif);font-size:1.05rem;display:flex;align-items:center;justify-content:center}
+
+  .final{text-align:center;padding-block:clamp(40px,7vw,64px)}
+  .final h2{font-size:clamp(1.6rem,4.4vw,2.3rem)}
+  .final .cta{align-items:center}
+  .final .agree{text-align:center}
+
+  .about{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+  .about h3{font-size:1.15rem;margin-bottom:8px}
+  .about p{color:var(--muted)}
+  .contact a{display:inline-block;color:var(--fg);border-bottom:1px dashed var(--line);margin:4px 14px 0 0;padding-bottom:1px}
+  .contact a:hover{color:var(--gold-soft);border-color:var(--gold)}
+
+  footer{border-top:1px solid var(--line);background:var(--bg-2)}
+  .legal{padding-block:22px;font-size:.8rem;color:var(--faint);display:flex;flex-wrap:wrap;gap:10px 20px;justify-content:space-between}
+  .legal a{color:var(--muted)}
+  .legal a:hover{color:var(--gold-soft)}
+
+
+  @media(max-width:640px){
+    .price{grid-template-columns:1fr}
+    .pcard{display:flex;align-items:baseline;gap:14px}
+    .pcard .t{margin-top:0}
+    .about{grid-template-columns:1fr}
+    .cta .btn{width:100%}
+    .cta{align-items:stretch}
+  }
+  @media(max-width:520px){
+    .nav .btn{padding:9px 12px;font-size:.78rem}
+    .nav-right{gap:6px}
+    .brand .logo{font-size:1.25rem}
+    .brand .sub{font-size:.52rem;letter-spacing:.18em;margin-top:4px}
+    .lang button{padding:6px 8px;font-size:.68rem}
+  }
+  @media(max-width:360px){ .brand .sub{display:none} }
+  @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap nav">
+    <a class="brand" href="/" aria-label="DealCheck — home">
+      <span class="logo">Deal<b>Check</b></span>
+      <span class="sub"><span data-l="ru">Автоброкер</span><span data-l="en">Auto Brokerage</span></span>
+    </a>
+    <div class="nav-right">
+      <div class="lang" role="group" aria-label="Language">
+        <button type="button" data-lang="ru">RU</button>
+        <button type="button" data-lang="en">EN</button>
+      </div>
+      <a class="btn btn-gold pay" href="https://buy.stripe.com/fZucN4cbi7Ey7Vw5ZgbbG03"><span data-l="ru">Депозит $100</span><span data-l="en">Pay $100</span></a>
+    </div>
+  </div>
+</header>
+
+<main>
+  <!-- ===================== RUSSIAN ===================== -->
+  <div data-l="ru">
+    <section class="hero">
+      <div class="wrap">
+        <span class="eyebrow">Автоподбор · Калифорния</span>
+        <h1>Новая машина без маркапа — я найду её за тебя</h1>
+        <p class="lead">Автоподбор новых машин в Калифорнии. Ищу машину у дилеров, торгуюсь за цену и проверяю каждую цифру в договоре до того, как ты подпишешь.</p>
+        <div class="cta">
+          <a class="btn btn-gold pay" href="https://buy.stripe.com/fZucN4cbi7Ey7Vw5ZgbbG03">Внести депозит $100</a>
+          <p class="agree">Оплачивая, вы соглашаетесь с <a href="/terms">Договором на услуги автоподбора</a> (Car Search Service Agreement).</p>
+        </div>
+        <div class="trust"><span>Депозит входит в $500</span><span>Гарантия возврата</span><span>Связь в течение 24 часов</span></div>
+      </div>
+    </section>
+
+    <section class="block"><div class="wrap">
+      <h2>Что входит</h2>
+      <ul class="list">
+        <li>Поиск нужной машины у дилеров Калифорнии — марка, модель, комплектация, бюджет.</li>
+        <li>Переговоры о цене и условиях без маркапа.</li>
+        <li>Проверка всего предложения перед подписанием: цена, сборы, допы, ставка или money factor, residual, налоги.</li>
+      </ul>
+    </div></section>
+
+    <section class="block"><div class="wrap">
+      <h2>Сколько стоит</h2>
+      <div class="price">
+        <div class="pcard"><div class="n">$500</div><div class="t">Услуга — <b>$500</b>.</div></div>
+        <div class="pcard hi"><div class="n">$100</div><div class="t">Чтобы начать, вносишь депозит <b>$100</b> — он засчитывается в эти $500.</div></div>
+        <div class="pcard"><div class="n">$400</div><div class="t">Остальные <b>$400</b> — в день подписания сделки у дилера.</div></div>
+      </div>
+    </div></section>
+
+    <section class="block"><div class="wrap">
+      <div class="guarantee">
+        <h2><span class="ic" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>Гарантия</h2>
+        <p>Если я не найду тебе машину дешевле рынка или выгоднее письменного предложения, которое у тебя уже есть, — верну депозит полностью.</p>
+      </div>
+    </div></section>
+
+    <section class="block"><div class="wrap">
+      <h2>Как это работает</h2>
+      <ol class="steps">
+        <li>Вносишь депозит и пишешь, какую машину хочешь.</li>
+        <li>Я лично связываюсь с тобой в течение 24 часов, ищу машину и договариваюсь о цене.</li>
+        <li>Ты подписываешь сделку, только когда цифры тебя устраивают.</li>
+      </ol>
+    </div></section>
+
+    <section class="block final"><div class="wrap">
+      <h2>Начнём поиск?</h2>
+      <div class="cta">
+        <a class="btn btn-gold pay" href="https://buy.stripe.com/fZucN4cbi7Ey7Vw5ZgbbG03">Внести депозит $100</a>
+        <p class="agree">Оплачивая, вы соглашаетесь с <a href="/terms">Договором на услуги автоподбора</a> (Car Search Service Agreement).</p>
+      </div>
+    </div></section>
+
+    <section class="block"><div class="wrap about">
+      <div>
+        <h3>Кто я</h3>
+        <p>Влад, DealCheck — лицензированный автоброкер в Калифорнии, 10+ лет в автобизнесе США.</p>
+      </div>
+      <div class="contact">
+        <h3>Вопросы</h3>
+        <p>Звони или пиши:</p>
+        <a href="tel:+19498707365">(949) 870-7365</a>
+        <a href="mailto:carswithvlad1@gmail.com">carswithvlad1@gmail.com</a>
+      </div>
+    </div></section>
+  </div>
+
+  <!-- ===================== ENGLISH ===================== -->
+  <div data-l="en">
+    <section class="hero">
+      <div class="wrap">
+        <span class="eyebrow">Car search · California</span>
+        <h1>Your new car, without the markup</h1>
+        <p class="lead">New car search in California. I find your car at dealerships, negotiate the price, and review every number before you sign.</p>
+        <div class="cta">
+          <a class="btn btn-gold pay" href="https://buy.stripe.com/fZucN4cbi7Ey7Vw5ZgbbG03">Pay $100 deposit</a>
+          <p class="agree">By paying you agree to the <a href="/terms">Car Search Service Agreement</a>.</p>
+        </div>
+        <div class="trust"><span>Deposit counts toward $500</span><span>Refund guarantee</span><span>Contact within 24 hours</span></div>
+      </div>
+    </section>
+
+    <section class="block"><div class="wrap">
+      <h2>What's included</h2>
+      <ul class="list">
+        <li>Finding the car you want at California dealerships — make, model, trim, budget.</li>
+        <li>Negotiating price and terms without dealer markup.</li>
+        <li>Reviewing the full offer before you sign: price, fees, add-ons, rate or money factor, residual, taxes.</li>
+      </ul>
+    </div></section>
+
+    <section class="block"><div class="wrap">
+      <h2>Price</h2>
+      <div class="price">
+        <div class="pcard"><div class="n">$500</div><div class="t">Service fee: <b>$500</b>.</div></div>
+        <div class="pcard hi"><div class="n">$100</div><div class="t">Start with a <b>$100 deposit</b>, credited toward the $500.</div></div>
+        <div class="pcard"><div class="n">$400</div><div class="t">The remaining <b>$400</b> is due when you sign with the dealership.</div></div>
+      </div>
+    </div></section>
+
+    <section class="block"><div class="wrap">
+      <div class="guarantee">
+        <h2><span class="ic" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>Guarantee</h2>
+        <p>If I can't get you a deal below market price or better than a written offer you already have, your deposit is refunded in full.</p>
+      </div>
+    </div></section>
+
+    <section class="block"><div class="wrap">
+      <h2>How it works</h2>
+      <ol class="steps">
+        <li>Pay the deposit and tell me which car you want.</li>
+        <li>I'll personally contact you within 24 hours, search, and negotiate.</li>
+        <li>You sign only when the numbers work for you.</li>
+      </ol>
+    </div></section>
+
+    <section class="block final"><div class="wrap">
+      <h2>Ready to start?</h2>
+      <div class="cta">
+        <a class="btn btn-gold pay" href="https://buy.stripe.com/fZucN4cbi7Ey7Vw5ZgbbG03">Pay $100 deposit</a>
+        <p class="agree">By paying you agree to the <a href="/terms">Car Search Service Agreement</a>.</p>
+      </div>
+    </div></section>
+
+    <section class="block"><div class="wrap about">
+      <div>
+        <h3>About</h3>
+        <p>Vlad, DealCheck LLC — licensed auto broker in California, 10+ years in the US auto business.</p>
+      </div>
+      <div class="contact">
+        <h3>Questions</h3>
+        <p>Call or text:</p>
+        <a href="tel:+19498707365">(949) 870-7365</a>
+        <a href="mailto:carswithvlad1@gmail.com">carswithvlad1@gmail.com</a>
+      </div>
+    </div></section>
+  </div>
+</main>
+
+<footer>
+  <div class="wrap legal">
+    <span>© 2026 DealCheck LLC · Irvine, CA</span>
+    <span><a href="/terms"><span data-l="ru">Договор на услуги автоподбора</span><span data-l="en">Car Search Service Agreement</span></a> · <a href="/"><span data-l="ru">Главная</span><span data-l="en">Home</span></a></span>
+  </div>
+</footer>
+
+
+<script>
+(function(){
+  "use strict";
+  function apply(lang){
+    document.documentElement.lang = lang;
+    document.title = lang === 'ru' ? 'Автоподбор новой машины — DealCheck' : 'New car search — DealCheck';
+    document.querySelectorAll('.lang button').forEach(function(b){
+      var on = b.getAttribute('data-lang') === lang;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    try{ localStorage.setItem('dc_lang', lang); }catch(e){}
+  }
+  document.querySelectorAll('.lang button').forEach(function(b){
+    b.addEventListener('click', function(){ apply(b.getAttribute('data-lang')); });
+  });
+  // Mark the active button without storing a choice the visitor never made.
+  (function(){
+    var lang = document.documentElement.lang;
+    document.title = lang === 'ru' ? 'Автоподбор новой машины — DealCheck' : 'New car search — DealCheck';
+    document.querySelectorAll('.lang button').forEach(function(b){
+      var on = b.getAttribute('data-lang') === lang;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+  })();
+
+})();
+</script>
+</body>
+</html>
