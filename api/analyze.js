@@ -72,21 +72,29 @@ export default async function handler(req, res) {
   // (it's our control field, not Anthropic's), and append the tier instruction
   // to whatever the frontend set as the `system` prompt.
   const incoming = req.body || {};
-  const tier = (incoming.accessTier || 'free').toLowerCase();
-  const tierInstruction = TIER_INSTRUCTIONS[tier] || TIER_INSTRUCTIONS.free;
+  // Tier rules apply ONLY to the analysis request, which is the one call that
+  // sends accessTier. The helper calls (reading numbers off the document,
+  // compare-mode extraction) send no accessTier and must pass through
+  // untouched: treating them as "free" used to delete their whole answer and
+  // every visitor got "Empty response from AI" on the first step.
+  const hasTier = typeof incoming.accessTier === 'string' && incoming.accessTier.trim() !== '';
+  const tier = hasTier ? incoming.accessTier.trim().toLowerCase() : null;
+  const tierInstruction = hasTier ? (TIER_INSTRUCTIONS[tier] || TIER_INSTRUCTIONS.free) : null;
 
   const body = { ...incoming };
   delete body.accessTier;
 
-  if (typeof body.system === 'string') {
-    body.system = body.system + '\n\n' + tierInstruction;
-  } else if (Array.isArray(body.system)) {
-    // System is a cached-blocks array; append a fresh (uncached) block with the
-    // tier instruction so cache reuse still works for the bulk of the prompt.
-    body.system = [...body.system, { type: 'text', text: tierInstruction }];
-  } else {
-    // No system prompt provided — set it to just the tier instruction.
-    body.system = tierInstruction;
+  if (tierInstruction) {
+    if (typeof body.system === 'string') {
+      body.system = body.system + '\n\n' + tierInstruction;
+    } else if (Array.isArray(body.system)) {
+      // System is a cached-blocks array; append a fresh (uncached) block with the
+      // tier instruction so cache reuse still works for the bulk of the prompt.
+      body.system = [...body.system, { type: 'text', text: tierInstruction }];
+    } else {
+      // No system prompt provided — set it to just the tier instruction.
+      body.system = tierInstruction;
+    }
   }
 
   try {
@@ -127,7 +135,8 @@ export default async function handler(req, res) {
         // 1. Always strip <thinking> blocks — they're never user-facing.
         block.text = stripSection(block.text, 'thinking');
         // 2. Tier gating.
-        if (tier === 'free') {
+        if (!hasTier) continue;
+        if (tier !== 'lead' && tier !== 'full') {
           // Keep ONLY the DIAGNOSIS_JSON block — discard everything else
           // regardless of whether the model wrapped it in tags or not.
           const diagMatch = block.text.match(/<DIAGNOSIS_JSON>[\s\S]*?<\/DIAGNOSIS_JSON>/i);
