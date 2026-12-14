@@ -31,12 +31,21 @@ const TIER_INSTRUCTIONS = {
     'NUMBERS / location / red flags / per-fee deep analysis / total cost reality ' +
     'check / score. Do NOT write a ready-to-send dealer message, negotiation ' +
     'scripts, or word-for-word phrases for the buyer to send to the dealer. The ' +
-    'tool analyzes the deal only; the buyer hires Vlad to actually negotiate.',
+    'tool analyzes the deal only; the buyer hires Vlad to actually negotiate. ' +
+    'LENGTH: keep the whole BREAKDOWN tight, at most about 900 words. Short ' +
+    'bullets, no repeated numbers, no filler. Always finish the section and ' +
+    'close it with </BREAKDOWN>.',
   full:
     'ACCESS TIER: FULL. Same content as LEAD — <DIAGNOSIS_JSON> followed by ' +
     '<BREAKDOWN> with the full markdown analysis. Do NOT write any dealer ' +
-    'messages, negotiation scripts, or word-for-word phrases for the buyer.',
+    'messages, negotiation scripts, or word-for-word phrases for the buyer. ' +
+    'LENGTH: at most about 900 words in the BREAKDOWN, short bullets, and ' +
+    'always close it with </BREAKDOWN>.',
 };
+
+// Must stay below maxDuration for api/analyze.js in vercel.json (seconds there,
+// milliseconds here).
+const UPSTREAM_TIMEOUT_MS = 110 * 1000;
 
 // Strip a section by tag name from a markdown string.
 function stripSection(text, tag) {
@@ -97,9 +106,15 @@ export default async function handler(req, res) {
     }
   }
 
+  // Give up a few seconds before the host kills the function, so the visitor
+  // gets a readable JSON error instead of the host's plain-text timeout page.
+  const controller = new AbortController();
+  const killTimer = setTimeout(() => controller.abort(), UPSTREAM_TIMEOUT_MS);
+
   try {
     const response = await fetch('https://api.anthropic.com/v1/messages', {
       method: 'POST',
+      signal: controller.signal,
       headers: {
         'Content-Type': 'application/json',
         'anthropic-version': '2023-06-01',
@@ -149,6 +164,11 @@ export default async function handler(req, res) {
 
     return res.status(response.status).json(data);
   } catch (error) {
+    if (error && error.name === 'AbortError') {
+      return res.status(504).json({ error: { type: 'timeout', message: 'The analysis took too long. Please try again.' } });
+    }
     return res.status(500).json({ error: { message: error.message } });
+  } finally {
+    clearTimeout(killTimer);
   }
 }

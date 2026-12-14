@@ -39,10 +39,13 @@
   ],
   "functions": {
     "api/analyze.js": {
-      "maxDuration": 60
+      "maxDuration": 120
     },
     "api/cron-followup.js": {
       "maxDuration": 60
+    },
+    "api/anketa-ack.js": {
+      "maxDuration": 15
     },
     "api/credit-app.js": {
       "maxDuration": 30

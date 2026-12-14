@@ -281,6 +281,24 @@
     font-size: 14px; line-height: 1.75;
     color: var(--muted); max-width: 380px; margin: 0 auto;
   }
+  .sms-note {
+    margin-top: 1.5rem;
+    background: #fff8e6;
+    border: 1px solid #ecd9a0;
+    border-radius: var(--radius);
+    padding: 1rem 1.25rem;
+    font-size: 14px; color: #3a3320; line-height: 1.6;
+    text-align: left;
+  }
+  .sms-note a { color: inherit; font-weight: 700; white-space: nowrap; }
+  .text-first { margin-top: 1.25rem; }
+  .text-first p { font-size: 14px; color: var(--black); max-width: 420px; margin: 0 auto 0.9rem; }
+  .btn-sms {
+    display: block; width: 100%; max-width: 360px; margin: 0 auto;
+    background: var(--black); color: #fff; text-decoration: none;
+    font-size: 16px; font-weight: 600; padding: 15px 20px; border-radius: var(--radius);
+  }
+  .sms-hint { display: block; margin-top: 8px; font-size: 12px; color: var(--muted); }
   .note-box {
     margin-top: 1.5rem;
     background: var(--card);
@@ -669,7 +687,17 @@
       </div>
       <h2>Спасибо за заполнение!</h2>
       <p>Я рассмотрю вашу анкету и свяжусь с вами в ближайшее время — сообщу, смогу ли помочь, какие есть варианты и какой формат работы подойдёт лучше всего.</p>
+      <div class="sms-note" id="sms-note">
+        <b>Я напишу вам SMS с номера <a href="tel:+19498707365">(949) 870-7365</a>.</b><br>
+        Номер для вашего телефона новый, поэтому сообщение может попасть в «Неизвестные отправители» (Unknown Senders) или в «Спам». Проверьте эти папки и сохраните мой номер. Иногда я также звоню с этого номера, и вы тоже можете позвонить или написать мне сами.
+      </div>
+      <div class="text-first" id="text-first" hidden>
+        <p>Вы в Калифорнии, поэтому самый быстрый способ: напишите мне первым(ой). Тогда мой ответ точно не попадёт в спам.</p>
+        <a class="btn-sms" id="btn-sms" href="sms:+19498707365">💬 Написать Владу</a>
+        <span class="sms-hint">Откроется готовое сообщение, останется нажать «Отправить».</span>
+      </div>
       <div class="note-box">
+        Я также отправил письмо на ваш email. Если его нет во «Входящих», проверьте «Спам».<br>
         Если не получили ответ в течение 24 часов — напишите в директ в Instagram или TikTok.<br>
         Работаю по всей территории США.
       </div>
@@ -799,6 +827,42 @@
     document.getElementById('quotes-detail').classList.toggle('show', v === 'Да, есть' || v === 'В процессе');
   }
 
+  // California ZIP codes run 90001–96162.
+  function isCaliforniaZip(zip) {
+    const z = String(zip || '').replace(/\D/g, '');
+    if (z.length !== 5) return false;
+    const n = parseInt(z, 10);
+    return n >= 90001 && n <= 96162;
+  }
+
+  // Runs once the lead has reached Vlad. Two anti-spam-folder steps:
+  //  1. California clients get a "text Vlad first" button. A number the client
+  //     has already messaged is not an unknown sender, so Vlad's reply lands
+  //     in their normal inbox.
+  //  2. Everyone gets an e-mail naming the number Vlad texts from.
+  // Neither step may break the thank-you screen, hence the try/catch.
+  function afterSubmit(data) {
+    const first = String(data['Имя'] || '').trim().split(/\s+/)[0] || '';
+    const car   = String(data['Автомобиль'] || '').trim();
+    try {
+      if (isCaliforniaZip(data['ZIP'])) {
+        let msg = 'Здравствуйте, Влад! ' + (first ? 'Это ' + first + ', я' : 'Я') + ' заполнил(а) анкету на aidealcheck.com.';
+        if (car) msg += ' Ищу: ' + car.slice(0, 80) + '.';
+        // "?&body=" is the form both iOS and Android accept.
+        document.getElementById('btn-sms').href = 'sms:+19498707365?&body=' + encodeURIComponent(msg);
+        document.getElementById('text-first').hidden = false;
+      }
+    } catch (e) {}
+    try {
+      fetch('/api/anketa-ack', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        keepalive: true,
+        body: JSON.stringify({ email: data['Email'], name: first, car: car, zip: data['ZIP'] })
+      }).catch(function(){});
+    } catch (e) {}
+  }
+
   function submit() {
     let ok = true;
     const help = getVals('help').length>0;
@@ -854,6 +918,7 @@
       'Quotes детали':     val('i-quotes'),
       'Сроки':             getVals('timing').join(', '),
       'Услуга':            getVals('service').join(', '),
+      'Калифорния (по ZIP)': isCaliforniaZip(val('i-zip')) ? 'Да' : 'Нет',
       'subject':           'Новая анкета: ' + (val('i-name') || '—') + ' (' + (getVals('score').join(', ') || 'score ?') + ')',
     };
 
@@ -863,7 +928,7 @@
       body: JSON.stringify(data)
     })
     .then(r => {
-      if (r.ok) { showStep(5); }
+      if (r.ok) { afterSubmit(data); showStep(5); }
       else { btn.textContent = 'Ошибка — попробуйте ещё раз'; btn.disabled = false; }
     })
     .catch(() => { btn.textContent = 'Ошибка соединения — попробуйте ещё раз'; btn.disabled = false; });

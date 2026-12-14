@@ -1585,6 +1585,60 @@ function removeExtraPage(i) {
 //   remainder   = any markdown that fell outside both tagged sections — typically
 //                 empty, but if the model produced loose text we keep it visible
 //                 rather than silently drop it.
+// ── One tolerant reader for every /api/analyze response ──
+// The server can answer with something that is not JSON (a hosting timeout
+// page, "Request Entity Too Large"), and Anthropic can answer with a technical
+// error ("Overloaded"). Either way the visitor used to see raw text such as
+// "Unexpected token 'A'…". This always returns an object, and when something
+// went wrong it carries a plain message in the visitor's language.
+async function readApiJson(resp) {
+  const ru = lang === 'ru';
+  let raw = '';
+  try { raw = await resp.text(); } catch (_) {}
+  let data = null;
+  try { data = JSON.parse(raw); } catch (_) {}
+  const msg = (r, e) => ({ error: { message: ru ? r : e } });
+  const slow = () => msg('анализ занял слишком много времени. Нажмите кнопку ещё раз, обычно со второго раза проходит.',
+                         'the analysis took too long. Press the button again, it usually goes through the second time.');
+  if (!data || typeof data !== 'object') {
+    if (resp.status === 413 || /too large|payload/i.test(raw))
+      return msg('файл слишком большой. Загрузите фото или скриншот страницы вместо PDF, либо меньше страниц.',
+                 'the file is too large. Upload a photo or screenshot of the page instead of the PDF, or fewer pages.');
+    if (resp.status === 504 || /TIMEOUT/i.test(raw)) return slow();
+    return msg('сервис временно недоступен. Попробуйте ещё раз через минуту.',
+               'the service is temporarily unavailable. Please try again in a minute.');
+  }
+  if (data.error) {
+    const t = String(data.error.type || '');
+    const m = String(data.error.message || '');
+    if (t === 'overloaded_error' || /overloaded/i.test(m) || resp.status === 529)
+      return msg('AI сейчас перегружен. Попробуйте ещё раз через минуту.',
+                 'the AI is busy right now. Please try again in a minute.');
+    if (t === 'timeout' || resp.status === 504) return slow();
+    if (t === 'rate_limit_error' || resp.status === 429)
+      return msg('слишком много запросов. Подождите минуту и попробуйте снова.',
+                 'too many requests. Wait a minute and try again.');
+    if (/too large|exceeds|maximum of \d+ (PDF )?pages|image exceeds/i.test(m))
+      return msg('файл слишком большой или в нём слишком много страниц. Загрузите фото нужной страницы.',
+                 'the file is too large or has too many pages. Upload a photo of the page you need.');
+    if (/could not process (image|pdf)|invalid (pdf|image)|unsupported image/i.test(m))
+      return msg('не удалось прочитать файл. Загрузите фото или скриншот в формате JPEG.',
+                 'the file could not be read. Upload a photo or screenshot as a JPEG.');
+  }
+  return data;
+}
+
+// Request bodies over ~4.5 MB are rejected by the host before our code runs.
+// Returns a message for the visitor when the attached pages are too big, else ''.
+function uploadTooLargeMessage(parts) {
+  let chars = 0;
+  (parts || []).forEach(p => { if (p && typeof p === 'string') chars += p.length; });
+  if (chars <= 4000000) return '';
+  return lang === 'ru'
+    ? 'Файлы слишком большие для загрузки. Вместо PDF загрузите фото или скриншот нужной страницы (или меньше страниц).'
+    : 'These files are too large to upload. Instead of the PDF, upload a photo or screenshot of the page you need (or fewer pages).';
+}
+
 function stripThinking(t) {
   return t.replace(/<thinking>[\s\S]*?<\/thinking>/gi, '').trim();
 }
@@ -1595,8 +1649,13 @@ function splitTierSections(text) {
   const remainder = String(text || '')
     .replace(/<BREAKDOWN>([\s\S]*?)<\/BREAKDOWN>/gi, (_, m) => { breakdown += m + '\n'; return ''; })
     .replace(/<EXECUTION>([\s\S]*?)<\/EXECUTION>/gi, (_, m) => { execution += m + '\n'; return ''; })
+    // An answer cut off at the length limit has an opening tag and no closing
+    // one. Keep its text, and never show a raw tag to the visitor.
+    .replace(/<BREAKDOWN>([\s\S]*)$/i, (_, m) => { breakdown += m + '\n'; return ''; })
+    .replace(/<\/?(BREAKDOWN|EXECUTION|DIAGNOSIS_JSON)>/gi, '')
     .replace(/\n{3,}/g, '\n\n')
     .trim();
+  breakdown = breakdown.replace(/<\/?(BREAKDOWN|EXECUTION|DIAGNOSIS_JSON)>/gi, '');
   return { breakdown: breakdown.trim(), execution: execution.trim(), remainder };
 }
 
@@ -1826,7 +1885,7 @@ async function unlockLeadInline() {
   if (cardEl) cardEl.innerHTML = `
     <div class="paywall-head">${ru ? '🔓 Открываю полный разбор…' : '🔓 Unlocking your full breakdown…'}</div>
     <div class="paywall-sub" style="padding-bottom:1.25rem">
-      ${ru ? 'Подожди 5–10 секунд — AI готовит подробный разбор по твоей сделке.' : 'Give it 5–10 seconds — AI is preparing the deep breakdown for your deal.'}
+      ${ru ? 'Подожди до минуты — AI готовит подробный разбор по твоей сделке.' : 'Give it up to a minute — AI is preparing the deep breakdown for your deal.'}
     </div>`;
 
   try {
@@ -1835,7 +1894,7 @@ async function unlockLeadInline() {
       headers: Object.assign({ 'Content-Type': 'application/json' }, isDev() ? { 'x-dev-key': getDevKey() } : {}),
       body: JSON.stringify(reqBody)
     });
-    const data = await resp.json();
+    const data = await readApiJson(resp);
     if (data.error) throw new Error(data.error.message || 'Re-analyze failed');
     const text = stripThinking(data.content?.map(b => b.text || '').join('') || '');
     if (!text) throw new Error('Empty response');
@@ -2172,6 +2231,12 @@ async function analyzeDeal() {
     return;
   }
 
+  const tooBig = uploadTooLargeMessage([processedBase64].concat(extraImages.map(i => i.data)));
+  if (tooBig) {
+    document.getElementById('result-area').innerHTML = `<div class="error-msg">${tooBig}</div>`;
+    return;
+  }
+
   window.__analyzing = true;
   const btn = document.getElementById('analyze-btn');
   btn.disabled = true;
@@ -2210,7 +2275,7 @@ async function analyzeDeal() {
       })
     });
 
-    const data = await resp.json();
+    const data = await readApiJson(resp);
     if (data.error) throw new Error(data.error.message || JSON.stringify(data.error));
     const extracted = stripThinking(data.content?.map(b => b.text||'').join('') || '');
     if (!extracted) throw new Error('Empty response from AI');
@@ -2390,7 +2455,7 @@ async function runFullAnalysis() {
     // (model, system prompt, messages, image content) stays identical.
     const analysisRequestBody = {
       model: 'claude-sonnet-4-6',
-      max_tokens: 2500,
+      max_tokens: 3500,
       system: [{ type: 'text', text: buildSystem(), cache_control: { type: 'ephemeral' } }],
       messages: [{ role:'user', content: userContent }],
       accessTier: getTier()
@@ -2403,7 +2468,7 @@ async function runFullAnalysis() {
       body: JSON.stringify(analysisRequestBody)
     });
 
-    const data = await resp.json();
+    const data = await readApiJson(resp);
     if (data.error) throw new Error(data.error.message || JSON.stringify(data.error));
     const text = stripThinking(data.content?.map(b => b.text||'').join('') || '');
     if (!text) throw new Error('Empty response from AI');
@@ -2564,7 +2629,7 @@ async function generateEmail() {
         }]
       })
     });
-    const d = await resp.json();
+    const d = await readApiJson(resp);
     const email = d.content?.map(b => b.text||'').join('') || '';
     if (!email) throw new Error('Empty response');
     window.lastEmailText = email;
@@ -2776,7 +2841,7 @@ async function compareDeal() {
         messages: [{ role:'user', content: extractContent }]
       })
     });
-    const exData = await exResp.json();
+    const exData = await readApiJson(exResp);
     if (exData.error) throw new Error(exData.error.message || JSON.stringify(exData.error));
     const extracted = stripThinking(exData.content?.map(b => b.text||'').join('') || '');
 
@@ -2829,7 +2894,7 @@ async function runCompareAnalysis() {
         messages: [{ role:'user', content: userContent }]
       })
     });
-    const data = await resp.json();
+    const data = await readApiJson(resp);
     if (data.error) throw new Error(data.error.message || JSON.stringify(data.error));
     const text = stripThinking(data.content?.map(b => b.text||'').join('') || '');
     if (!text) throw new Error('Empty response from AI');
