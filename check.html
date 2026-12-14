@@ -1166,7 +1166,7 @@ window.addEventListener("DOMContentLoaded", function() {
     document.body.insertBefore(bar, document.body.firstChild);
     // Confirm the key actually works server-side — the banner must not claim a
     // bypass that the backend will reject (DEV_KEY missing or key mismatch).
-    fetch('/api/analyze', {
+    fetchAnalyze({
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'x-dev-key': getDevKey() },
       body: JSON.stringify({ devcheck: true })
@@ -1628,6 +1628,24 @@ async function readApiJson(resp) {
   return data;
 }
 
+// Every /api/analyze call goes through here so the page can never spin
+// forever: if the server has not answered in 130 seconds the request is
+// cancelled and the visitor gets a plain "try again" message.
+function fetchAnalyze(opts) {
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), 130000);
+  return fetch('/api/analyze', Object.assign({}, opts, { signal: ctl.signal }))
+    .catch(err => {
+      const ru = lang === 'ru';
+      if (err && err.name === 'AbortError')
+        throw new Error(ru ? 'анализ занял слишком много времени. Нажмите кнопку ещё раз.'
+                           : 'the analysis took too long. Please press the button again.');
+      throw new Error(ru ? 'нет связи с сервером. Проверьте интернет и попробуйте ещё раз.'
+                         : 'could not reach the server. Check your connection and try again.');
+    })
+    .finally(() => clearTimeout(timer));
+}
+
 // Request bodies over ~4.5 MB are rejected by the host before our code runs.
 // Returns a message for the visitor when the attached pages are too big, else ''.
 function uploadTooLargeMessage(parts) {
@@ -1889,7 +1907,7 @@ async function unlockLeadInline() {
     </div>`;
 
   try {
-    const resp = await fetch('/api/analyze', {
+    const resp = await fetchAnalyze({
       method: 'POST',
       headers: Object.assign({ 'Content-Type': 'application/json' }, isDev() ? { 'x-dev-key': getDevKey() } : {}),
       body: JSON.stringify(reqBody)
@@ -2264,12 +2282,12 @@ async function analyzeDeal() {
       : `Deal type: ${dealType}${pageNote}${textInput ? '\n\nUser notes:\n'+textInput : processedBase64 ? '\n\nExtract all data from this document.' : ''}`;
     userContent.push({ type:'text', text: promptText });
 
-    const resp = await fetch('/api/analyze', {
+    const resp = await fetchAnalyze({
       method: 'POST',
       headers: Object.assign({ 'Content-Type': 'application/json' }, isDev() ? { 'x-dev-key': getDevKey() } : {}),
       body: JSON.stringify({
         model: 'claude-sonnet-4-6',
-        max_tokens: 500,
+        max_tokens: 1000,
         system: [{ type: 'text', text: buildExtractionSystem(), cache_control: { type: 'ephemeral' } }],
         messages: [{ role:'user', content: userContent }]
       })
@@ -2462,7 +2480,7 @@ async function runFullAnalysis() {
     };
     window.lastAnalysisRequest = analysisRequestBody;
 
-    const resp = await fetch('/api/analyze', {
+    const resp = await fetchAnalyze({
       method: 'POST',
       headers: Object.assign({ 'Content-Type': 'application/json' }, isDev() ? { 'x-dev-key': getDevKey() } : {}),
       body: JSON.stringify(analysisRequestBody)
@@ -2614,7 +2632,7 @@ async function generateEmail() {
   emailArea.innerHTML = `<div style="text-align:center;padding:1.5rem"><div class="loading-dots"><span></span><span></span><span></span></div></div>`;
 
   try {
-    const resp = await fetch('/api/analyze', {
+    const resp = await fetchAnalyze({
       method: 'POST',
       headers: Object.assign({ 'Content-Type': 'application/json' }, isDev() ? { 'x-dev-key': getDevKey() } : {}),
       body: JSON.stringify({
@@ -2831,12 +2849,12 @@ async function compareDeal() {
     if (textInput) extractContent.push({ type:'text', text: (ru ? 'Доп. информация:\n' : 'Additional info:\n') + textInput });
     extractContent.push({ type:'text', text: ru ? 'Извлеки ключевые данные из каждой сделки отдельно.' : 'Extract key numbers from each deal separately.' });
 
-    const exResp = await fetch('/api/analyze', {
+    const exResp = await fetchAnalyze({
       method: 'POST',
       headers: Object.assign({ 'Content-Type': 'application/json' }, isDev() ? { 'x-dev-key': getDevKey() } : {}),
       body: JSON.stringify({
         model: 'claude-sonnet-4-6',
-        max_tokens: 700,
+        max_tokens: 1000,
         system: [{ type:'text', text: buildExtractionSystem(), cache_control:{ type:'ephemeral' } }],
         messages: [{ role:'user', content: extractContent }]
       })
@@ -2884,7 +2902,7 @@ async function runCompareAnalysis() {
   try {
     const userContent = [{ type:'text', text: confirmed || (ru ? 'Сравни эти две сделки.' : 'Compare these two deals.') }];
 
-    const resp = await fetch('/api/analyze', {
+    const resp = await fetchAnalyze({
       method: 'POST',
       headers: Object.assign({ 'Content-Type': 'application/json' }, isDev() ? { 'x-dev-key': getDevKey() } : {}),
       body: JSON.stringify({
