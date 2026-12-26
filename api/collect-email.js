@@ -1,5 +1,6 @@
 import { put } from '@vercel/blob';
 import { sendBrevoEmail } from './lib/brevo.js';
+import { isCaliforniaZip } from './lib/california.js';
 
 // Vercel default body limit is 4.5 MB. A typical compressed JPEG (≤1800px @ 0.85)
 // is ~250–500 KB; three pages stays well under. PDFs are not compressed by the
@@ -46,7 +47,7 @@ export default async function handler(req, res) {
   }
 
   const {
-    firstName, lastName, email, phone, ref,
+    firstName, lastName, email, phone, zip, ref,
     dealText, dealType, hasAttachment, lang,
     image,   // { data: base64, mime: 'image/jpeg' | 'application/pdf' } — primary upload
     extras,  // [{ data, mime }, ...] — additional pages (multi-page deals)
@@ -55,17 +56,20 @@ export default async function handler(req, res) {
   if (!email || !email.includes('@') || email.length > 200) {
     return res.status(400).json({ error: 'Invalid email' });
   }
-  if (!firstName || !lastName) {
-    return res.status(400).json({ error: 'First and last name required' });
+  if (!firstName) {
+    return res.status(400).json({ error: 'First name required' });
   }
-  if (!phone || String(phone).replace(/\D/g, '').length < 7) {
-    return res.status(400).json({ error: 'Valid phone required' });
-  }
+  // Last name and phone are optional: the deal checker's unlock form doesn't ask
+  // for a last name and marks phone optional. Rejecting those lost the lead.
   // Sanitize names (preserve unicode letters for Cyrillic, strip control chars / scripts)
   const cleanName = (s) => s ? String(s).replace(/[<>{}\\\/\[\]"`]/g, '').trim().slice(0, 60) : null;
   const safeFirst = cleanName(firstName);
   const safeLast  = cleanName(lastName);
-  const safePhone = String(phone).replace(/[^0-9+\-() ]/g, '').slice(0, 20);
+  const safePhone = String(phone || '').replace(/[^0-9+\-() ]/g, '').trim().slice(0, 20) || null;
+  const fullName  = [safeFirst, safeLast].filter(Boolean).join(' ');
+  // ZIP decides whether the follow-up email may show the California-only fee.
+  // Not rejected when missing (a cached page may not send it); no ZIP = no price.
+  const safeZip = (String(zip || '').match(/^\s*(\d{5})(?:-\d{4})?\s*$/) || [])[1] || null;
   // Deal text: cap at 4 KB to avoid runaway storage; strip control chars
   const safeDealText = dealText
     ? String(dealText).replace(/[\x00-\x1F\x7F]/g, ' ').trim().slice(0, 4000)
@@ -103,6 +107,7 @@ export default async function handler(req, res) {
         lastName:      safeLast,
         email:         safeEmail,
         phone:         safePhone,
+        zip:           safeZip,
         ref:           ref || null,
         dealText:      safeDealText,
         dealType:      safeDealType,
@@ -133,10 +138,11 @@ export default async function handler(req, res) {
     const adminHtml = `
 <div style="font-family:-apple-system,Inter,sans-serif;max-width:560px;margin:0 auto;background:#0a0a0a;color:#f0f0f0;padding:24px;border-radius:10px">
   <div style="font-size:13px;color:#c9a84c;margin-bottom:4px">🔥 New DealCheck lead</div>
-  <div style="font-size:20px;font-weight:700;margin-bottom:14px">${safeFirst} ${safeLast}</div>
+  <div style="font-size:20px;font-weight:700;margin-bottom:14px">${fullName}</div>
   <table style="width:100%;font-size:14px;color:#ddd;border-collapse:collapse">
     <tr><td style="padding:4px 0;color:#888;width:90px">Email</td><td><a href="mailto:${safeEmail}" style="color:#c9a84c">${safeEmail}</a></td></tr>
-    <tr><td style="padding:4px 0;color:#888">Phone</td><td><a href="tel:${safePhone}" style="color:#c9a84c">${safePhone}</a></td></tr>
+    <tr><td style="padding:4px 0;color:#888">Phone</td><td>${safePhone ? `<a href="tel:${safePhone}" style="color:#c9a84c">${safePhone}</a>` : '— (not given)'}</td></tr>
+    <tr><td style="padding:4px 0;color:#888">ZIP</td><td>${safeZip ? safeZip + (isCaliforniaZip(safeZip) ? ' (California)' : ' (out of state)') : '—'}</td></tr>
     <tr><td style="padding:4px 0;color:#888">Deal type</td><td>${safeDealType || '—'}</td></tr>
     <tr><td style="padding:4px 0;color:#888">Lang</td><td>${safeLang || '—'}</td></tr>
   </table>
@@ -170,7 +176,7 @@ export default async function handler(req, res) {
     sendBrevoEmail({
       to:          process.env.ADMIN_NOTIFY_EMAIL || 'carswithvlad1@gmail.com',
       toName:      'Vlad',
-      subject:     `🔥 New lead: ${safeFirst} ${safeLast}${safeDealType ? ' · ' + safeDealType : ''}`,
+      subject:     `🔥 New lead: ${fullName}${safeDealType ? ' · ' + safeDealType : ''}`,
       html:        adminHtml,
       tags:        ['admin-lead'],
       attachments: attachments.length ? attachments : undefined,

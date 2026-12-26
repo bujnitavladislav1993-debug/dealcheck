@@ -9,6 +9,7 @@
 // is chosen from lead.lang ('ru' default, 'en' for English leads).
 
 import { sendBrevoEmail } from './lib/brevo.js';
+import { isCaliforniaZip } from './lib/california.js';
 
 const STEP1_HOURS = 24;
 const STEP2_HOURS = 72;
@@ -121,7 +122,7 @@ async function sendFollowup(step, lead) {
 
   const html = step === 1
     ? step1Html(isRu, firstName, dealLine)
-    : step2Html(isRu, firstName);
+    : step2Html(isRu, firstName, isCaliforniaZip(lead.zip));
 
   return await sendBrevoEmail({
     to:      lead.email,
@@ -174,14 +175,16 @@ function step1Html(isRu, firstName, dealLine) {
 </div>`;
 }
 
-function step2Html(isRu, firstName) {
+// The fee is a California-only offer. Leads who are out of state, or whose ZIP we
+// don't have, get the same email with no price in it.
+function step2Html(isRu, firstName, inCalifornia) {
   if (isRu) return `
 <div style="font-family:Arial,sans-serif;max-width:560px;margin:0 auto;color:#222;line-height:1.6;font-size:16px;padding:8px">
 <p>Привет, ${escapeHtml(firstName)}!</p>
 <p>Это последнее письмо от меня — обещаю.</p>
 <p>Если твоя сделка уже закрыта — поздравляю 🎉 Надеюсь, AI DealCheck помог поймать что-то полезное.</p>
 <p>Если ещё на этапе выбора — у меня есть пара мест в этом месяце, чтобы взять сделку лично: позвоню дилеру вместо тебя, выбью money factor, разберу каждую цифру в контракте.</p>
-<p><strong>Fee: $299 или 20% от того, что я тебе сэкономлю — что меньше.</strong></p>
+${inCalifornia ? '<p><strong>Стоимость для клиентов в Калифорнии: $300, а если есть trade-in — $500.</strong></p>' : ''}
 <p style="text-align:center;margin:28px 0">
 <a href="tel:+19498707365" style="background:#25D366;color:#fff;padding:14px 28px;border-radius:8px;text-decoration:none;font-weight:700;display:inline-block">📞 (949) 870-7365 — позвони мне</a>
 </p>
@@ -198,7 +201,7 @@ function step2Html(isRu, firstName) {
 <p>Last message from me — promise.</p>
 <p>If your deal is already done, congrats 🎉 Hopefully AI DealCheck helped catch something useful.</p>
 <p>If you're still in the middle of it, I have a few slots this month to take your deal personally: I call the dealer for you, negotiate the money factor, comb every line of the contract.</p>
-<p><strong>Fee: $299 OR 20% of what I save you — whichever is less.</strong></p>
+${inCalifornia ? '<p><strong>Fee for California clients: $300, or $500 with a trade-in.</strong></p>' : ''}
 <p style="text-align:center;margin:28px 0">
 <a href="tel:+19498707365" style="background:#25D366;color:#fff;padding:14px 28px;border-radius:8px;text-decoration:none;font-weight:700;display:inline-block">📞 (949) 870-7365 — call me</a>
 </p>
