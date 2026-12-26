@@ -1801,6 +1801,8 @@ function renderFreeTierCTA() {
         style="padding:11px 14px;border-radius:8px;border:1px solid var(--border);background:var(--surface2);color:var(--text);font-size:14px;outline:none" required>
       <input id="lead-phone" type="tel" placeholder="${ru ? 'Телефон (необязательно)' : 'Phone (optional)'}"
         style="padding:11px 14px;border-radius:8px;border:1px solid var(--border);background:var(--surface2);color:var(--text);font-size:14px;outline:none">
+      <input id="lead-zip" type="text" inputmode="numeric" autocomplete="postal-code" maxlength="5" placeholder="${ru ? 'ZIP-код' : 'ZIP code'}"
+        style="padding:11px 14px;border-radius:8px;border:1px solid var(--border);background:var(--surface2);color:var(--text);font-size:14px;outline:none" required>
       <button type="submit" id="lead-submit-btn" class="paywall-tier paywall-tier-premium" style="border:none;cursor:pointer;text-align:center;padding:14px 24px">
         <span class="tier-badge">${ru ? 'Бесплатно · мгновенно' : 'Free · instant'}</span>
         <div class="tier-title">${ru ? '👉 Открыть полный разбор' : '👉 Unlock the full breakdown'}</div>
@@ -1829,12 +1831,14 @@ async function unlockLeadInline() {
   const fn = (document.getElementById('lead-firstname')?.value || '').trim();
   const em = (document.getElementById('lead-email')?.value || '').trim();
   const ph = (document.getElementById('lead-phone')?.value || '').trim();
+  const zip = (document.getElementById('lead-zip')?.value || '').trim();
   const errEl = document.getElementById('lead-form-error');
   const btn = document.getElementById('lead-submit-btn');
   const showErr = (msg) => { if (errEl) { errEl.textContent = msg; errEl.style.display = 'block'; } };
 
   if (!fn)                                  return showErr(ru ? 'Введи имя'           : 'Enter your first name');
   if (!em || !em.includes('@'))             return showErr(ru ? 'Введи корректный email' : 'Enter a valid email');
+  if (!/^\d{5}$/.test(zip))                 return showErr(ru ? 'Введи ZIP-код (5 цифр)' : 'Enter your 5-digit ZIP code');
 
   // Optimistically lock the button so a double-click doesn't double-submit.
   if (btn) { btn.disabled = true; btn.style.opacity = '0.6'; btn.style.cursor = 'wait'; }
@@ -1860,6 +1864,7 @@ async function unlockLeadInline() {
         lastName:  '',           // inline form drops the last-name field — friction reduction
         email:     em,
         phone:     ph || null,
+        zip,
         ref:       new URLSearchParams(window.location.search).get('ref') || null,
         dealText:  dealText || null,
         dealType:  typeof dealType !== 'undefined' ? dealType : null,
@@ -2999,6 +3004,9 @@ function showEmailCapture(onDone) {
         onkeydown="if(event.key==='Enter')document.getElementById('phone-capture-input').focus()">
       <input type="tel" id="phone-capture-input"
         placeholder="${ru ? '+1 (555) 000-0000' : '+1 (555) 000-0000'}"
+        onkeydown="if(event.key==='Enter')document.getElementById('zip-capture-input').focus()">
+      <input type="text" id="zip-capture-input" inputmode="numeric" autocomplete="postal-code" maxlength="5"
+        placeholder="${ru ? 'ZIP-код' : 'ZIP code'}"
         onkeydown="if(event.key==='Enter')submitCapturedEmail()">
       <button onclick="submitCapturedEmail()"
         style="width:100%;padding:13px;border-radius:var(--radius);border:none;background:var(--accent);color:#000;font-family:'Syne',sans-serif;font-weight:700;font-size:14px;cursor:pointer">
@@ -3015,6 +3023,8 @@ async function submitCapturedEmail() {
   const lastInput  = document.getElementById('lastname-capture-input');
   const emailInput = document.getElementById('email-capture-input');
   const phoneInput = document.getElementById('phone-capture-input');
+  const zipInput   = document.getElementById('zip-capture-input');
+  const zip        = (zipInput?.value || '').trim();
   const firstName  = (firstInput?.value || '').trim();
   const lastName   = (lastInput?.value || '').trim();
   const email      = (emailInput?.value || '').trim();
@@ -3041,6 +3051,10 @@ async function submitCapturedEmail() {
   const phoneDigits = phone.replace(/\D/g, '');
   if (phoneDigits.length < 7) {
     flash(phoneInput, lang === 'ru' ? 'Введите номер телефона' : 'Enter a valid phone');
+    return;
+  }
+  if (!/^\d{5}$/.test(zip)) {
+    flash(zipInput, lang === 'ru' ? 'ZIP-код, 5 цифр' : '5-digit ZIP code');
     return;
   }
 
@@ -3073,6 +3087,7 @@ async function submitCapturedEmail() {
         lastName,
         email,
         phone: phone || null,
+        zip,
         ref: new URLSearchParams(window.location.search).get('ref') || null,
         dealText: dealText || null,
         dealType: typeof dealType !== 'undefined' ? dealType : null,

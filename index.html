@@ -441,8 +441,9 @@
       </div>
       <div class="two">
         <div class="field"><label for="f-phone" data-i18n="ct_phone">Phone</label><input id="f-phone" name="phone" type="tel" autocomplete="tel" minlength="7" required></div>
-        <div class="field"><label for="f-email" data-i18n="ct_email">Email</label><input id="f-email" name="email" type="email" autocomplete="email" required></div>
+        <div class="field"><label for="f-zip" data-i18n="ct_zip">ZIP code</label><input id="f-zip" name="zip" type="text" inputmode="numeric" autocomplete="postal-code" pattern="[0-9]{5}" maxlength="5" title="5-digit ZIP code" required></div>
       </div>
+      <div class="field"><label for="f-email" data-i18n="ct_email">Email</label><input id="f-email" name="email" type="email" autocomplete="email" required></div>
       <div class="field"><label for="f-int" data-i18n="ct_int">I'm interested in</label>
         <select id="f-int" name="interest">
           <option value="new" data-i18n="ct_o1">Buying / leasing a new car</option>
@@ -551,7 +552,7 @@
     demo_vl:"Переплата",
     ct_eyebrow:"Начать", ct_h2:"Расскажите, что ищете.",
     ct_p:"Напишите, какая машина на уме — или просто бюджет — и мы вернёмся с планом и реальными цифрами. Без обязательств.",
-    ct_first:"Имя", ct_last:"Фамилия", ct_phone:"Телефон", ct_email:"Email", ct_int:"Меня интересует",
+    ct_first:"Имя", ct_last:"Фамилия", ct_phone:"Телефон", ct_zip:"ZIP-код", ct_email:"Email", ct_int:"Меня интересует",
     ct_o1:"Покупка / лизинг новой машины", ct_o2:"Подбор авто с пробегом", ct_o3:"Продажа / trade-in", ct_o4:"Проверка имеющегося расчёта",
     ct_msg:"Какая машина или бюджет на уме?", ct_submit:"Отправить заявку",
     reach_tg:"Telegram — спецпредложения",
@@ -625,6 +626,7 @@
       lastName:  document.getElementById('f-last').value.trim(),
       email:     document.getElementById('f-email').value.trim(),
       phone:     document.getElementById('f-phone').value.trim(),
+      zip:       document.getElementById('f-zip').value.trim(),
       dealType:  sel.value,
       dealText:  '[' + interestLabel + '] ' + (document.getElementById('f-msg').value.trim() || '(no details)'),
       hasAttachment: false, image: null, extras: [],
